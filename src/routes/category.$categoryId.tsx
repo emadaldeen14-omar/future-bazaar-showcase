@@ -1,10 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ProductCard } from "@/components/ProductCard";
-import { getCategory, products } from "@/data/catalog";
+import { catalogQueryOptions, useCatalog } from "@/context/CatalogContext";
 
 export const Route = createFileRoute("/category/$categoryId")({
-  loader: ({ params }) => {
-    const category = getCategory(params.categoryId);
+  loader: async ({ params, context }) => {
+    const data = await context.queryClient.ensureQueryData(catalogQueryOptions);
+    const category = data.categories.find((c) => c.id === params.categoryId);
     if (!category) throw notFound();
     return { category };
   },
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/category/$categoryId")({
 
 function CategoryPage() {
   const { category } = Route.useLoaderData();
+  const { products } = useCatalog();
   const items = products.filter((p) => p.categoryId === category.id);
 
   return (

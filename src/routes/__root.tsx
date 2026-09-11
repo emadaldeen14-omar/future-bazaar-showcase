@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { CartProvider } from "../context/CartContext";
+import { CatalogProvider, catalogQueryOptions } from "../context/CatalogContext";
 import { CartDrawer } from "../components/CartDrawer";
 
 function NotFoundComponent() {
@@ -116,6 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
   }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQueryOptions),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -141,7 +143,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <CartProvider>
+      <CatalogProvider>
+        <CartProvider>
         <div className="flex min-h-screen flex-col">
           <Navbar />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
@@ -151,7 +154,8 @@ function RootComponent() {
           <Footer />
         </div>
         <CartDrawer />
-      </CartProvider>
+        </CartProvider>
+      </CatalogProvider>
     </QueryClientProvider>
   );
 }
