@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, MapPin, Phone, MessageCircle, Facebook, Instagram } from "lucide-react";
 import logo from "@/assets/logo.png";
-import { brand, categories } from "@/data/catalog";
+import { brand } from "@/data/catalog";
+import { useCatalog } from "@/context/CatalogContext";
 
 export function Footer() {
+  const { categories } = useCatalog();
   return (
     <footer className="mt-20 border-t border-border bg-primary text-primary-foreground">
       <div className="container-page grid gap-10 py-14 md:grid-cols-4">
