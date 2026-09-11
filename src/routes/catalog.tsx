@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { SearchX } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
-import { categories, products } from "@/data/catalog";
+import { useCatalog } from "@/context/CatalogContext";
 
 type CatalogSearch = { q?: string; cat?: string };
 
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/catalog")({
 });
 
 function Catalog() {
+  const { categories, products } = useCatalog();
   const { q, cat } = Route.useSearch();
   const navigate = Route.useNavigate();
 
@@ -32,7 +33,7 @@ function Catalog() {
       const matchCat = cat ? p.categoryId === cat : true;
       return matchQ && matchCat;
     });
-  }, [q, cat]);
+  }, [q, cat, products]);
 
   return (
     <div className="container-page py-12">

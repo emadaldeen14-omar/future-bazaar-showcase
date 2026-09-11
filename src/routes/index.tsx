@@ -2,13 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, BadgeCheck, Truck, Snowflake } from "lucide-react";
 import heroImg from "@/assets/hero.jpg";
 import { ProductCard } from "@/components/ProductCard";
-import { brand, categories, featuredProducts } from "@/data/catalog";
+import { brand } from "@/data/catalog";
+import { useCatalog } from "@/context/CatalogContext";
 
 export const Route = createFileRoute("/")({
   component: Index,
 });
 
 function Index() {
+  const { categories, featuredProducts } = useCatalog();
   return (
     <div>
       {/* Hero */}

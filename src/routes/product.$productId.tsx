@@ -4,18 +4,13 @@ import { Star, ArrowRight, Snowflake, Thermometer, Package, MessageCircle, Shopp
 import { StarRating } from "@/components/StarRating";
 import { ProductCard } from "@/components/ProductCard";
 import { useCart } from "@/context/CartContext";
-import {
-  brand,
-  getCategory,
-  getProduct,
-  productImage,
-  products,
-  reviewsFor,
-} from "@/data/catalog";
+import { brand, productImage, reviewsFor } from "@/data/catalog";
+import { catalogQueryOptions, useCatalog } from "@/context/CatalogContext";
 
 export const Route = createFileRoute("/product/$productId")({
-  loader: ({ params }) => {
-    const product = getProduct(params.productId);
+  loader: async ({ params, context }) => {
+    const data = await context.queryClient.ensureQueryData(catalogQueryOptions);
+    const product = data.products.find((p) => p.id === params.productId);
     if (!product) throw notFound();
     return { product };
   },
@@ -54,6 +49,7 @@ export const Route = createFileRoute("/product/$productId")({
 function ProductPage() {
   const { product } = Route.useLoaderData();
   const { addItem } = useCart();
+  const { products, getCategory } = useCatalog();
   const category = getCategory(product.categoryId);
   const reviews = reviewsFor(product.id);
   const related = products
