@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { SearchX } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { useCatalog } from "@/context/CatalogContext";
+import { normalizeArabicSearch } from "@/lib/utils";
 
 type CatalogSearch = { q?: string; cat?: string };
 
@@ -26,14 +27,21 @@ function Catalog() {
   const { categories, products } = useCatalog();
   const { q, cat } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const normalizedQuery = normalizeArabicSearch(q ?? "");
 
   const filtered = useMemo(() => {
+    const categoriesById = new Map(categories.map((category) => [category.id, category]));
     return products.filter((p) => {
-      const matchQ = q ? p.name.includes(q) : true;
+      const category = categoriesById.get(p.categoryId);
+      const matchQ = normalizedQuery
+        ? normalizeArabicSearch(p.name).includes(normalizedQuery) ||
+          (category !== undefined &&
+            [category.name, category.short].some((label) => normalizeArabicSearch(label).includes(normalizedQuery)))
+        : true;
       const matchCat = cat ? p.categoryId === cat : true;
       return matchQ && matchCat;
     });
-  }, [q, cat, products]);
+  }, [normalizedQuery, cat, categories, products]);
 
   return (
     <div className="container-page py-12">

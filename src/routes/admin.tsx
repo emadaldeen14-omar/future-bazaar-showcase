@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { LogOut, Plus, Pencil, Trash2, Upload, X, FolderPlus } from "lucide-react";
+import { normalizeArabicSearch } from "@/lib/utils";
 import {
   adminGetCatalog,
   adminLogout,
@@ -113,11 +114,16 @@ function AdminPage() {
 
   const grouped = useMemo(() => {
     if (!data) return [];
-    const term = search.trim();
+    const term = normalizeArabicSearch(search);
     return data.categories.map((c) => ({
       category: c,
       items: data.products.filter(
-        (p) => p.category_id === c.id && (term ? p.name.includes(term) : true),
+        (p) =>
+          p.category_id === c.id &&
+          (term
+            ? normalizeArabicSearch(p.name).includes(term) ||
+              [c.name, c.short].some((label) => normalizeArabicSearch(label).includes(term))
+            : true),
       ),
     }));
   }, [data, search]);
