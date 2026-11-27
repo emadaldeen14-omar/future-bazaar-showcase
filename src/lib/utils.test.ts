@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { normalizeArabicSearch } from "./utils";
+import { filterVisibleProducts, normalizeArabicSearch } from "./utils";
 
 describe("normalizeArabicSearch", () => {
   it("matches alif variations", () => {
@@ -26,5 +26,21 @@ describe("normalizeArabicSearch", () => {
 
   it("trims and collapses extra spaces", () => {
     assert.equal(normalizeArabicSearch("  اسماك   مملحه  "), "اسماك مملحه");
+  });
+});
+
+describe("filterVisibleProducts", () => {
+  it("keeps visible and default-visible products while excluding hidden products", () => {
+    assert.deepEqual(
+      filterVisibleProducts([
+        { id: "available", isHidden: false },
+        { id: "hidden", isHidden: true },
+        { id: "default-visible", isHidden: undefined },
+      ]),
+      [
+        { id: "available", isHidden: false },
+        { id: "default-visible", isHidden: undefined },
+      ],
+    );
   });
 });

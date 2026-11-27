@@ -51,6 +51,7 @@ export type Database = {
           description: string | null
           id: string
           image: string | null
+          is_hidden: boolean
           name: string
           old_price: number | null
           price: number
@@ -64,6 +65,7 @@ export type Database = {
           description?: string | null
           id?: string
           image?: string | null
+          is_hidden?: boolean
           name: string
           old_price?: number | null
           price?: number
@@ -77,6 +79,7 @@ export type Database = {
           description?: string | null
           id?: string
           image?: string | null
+          is_hidden?: boolean
           name?: string
           old_price?: number | null
           price?: number

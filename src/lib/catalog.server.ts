@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { DEFAULT_DESCRIPTION, FALLBACK_IMAGE, type Category, type Product } from "@/data/catalog";
+import { filterVisibleProducts } from "@/lib/utils";
 
 export function publicClient() {
   return createClient<Database>(process.env["SUPABASE_URL"]!, process.env["SUPABASE_PUBLISHABLE_KEY"]!, {
@@ -15,7 +16,7 @@ export async function fetchCatalog(): Promise<CatalogData> {
 
   const [catRes, prodRes] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
-    supabase.from("products").select("*").order("sort_order", { ascending: true }),
+    supabase.from("products").select("*").eq("is_hidden", false).order("sort_order", { ascending: true }),
   ]);
 
   if (catRes.error) throw catRes.error;
@@ -43,7 +44,8 @@ export async function fetchCatalog(): Promise<CatalogData> {
     reviews: 8 + ((i * 13) % 90),
     description: p.description || DEFAULT_DESCRIPTION,
     featured: i % 7 === 0,
+    isHidden: p.is_hidden,
   }));
 
-  return { categories, products };
+  return { categories, products: filterVisibleProducts(products) };
 }

@@ -8,6 +8,13 @@
       "when": 1789149888364,
       "tag": "0000_create_catalog_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795789278447,
+      "tag": "0001_add_product_visibility",
+      "breakpoints": true
     }
   ]
 }

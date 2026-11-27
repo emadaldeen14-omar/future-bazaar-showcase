@@ -12,6 +12,7 @@ export type Product = {
   reviews: number;
   description: string;
   featured?: boolean;
+  isHidden?: boolean;
 };
 
 export type Category = {

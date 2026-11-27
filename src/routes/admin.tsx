@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { LogOut, Plus, Pencil, Trash2, Upload, X, FolderPlus } from "lucide-react";
+import { LogOut, Plus, Pencil, Trash2, Upload, X, FolderPlus, Eye, EyeOff } from "lucide-react";
 import { normalizeArabicSearch } from "@/lib/utils";
 import {
   adminGetCatalog,
@@ -12,6 +12,7 @@ import {
   deleteProduct,
   saveCategory,
   saveProduct,
+  updateProductVisibility,
   uploadImage,
   type AdminCategory,
   type AdminProduct,
@@ -49,6 +50,7 @@ const emptyProduct = (categoryId: string): AdminProduct => ({
   weight: "",
   image: "",
   description: "",
+  is_hidden: false,
   sort_order: 0,
 });
 
@@ -58,6 +60,7 @@ function AdminPage() {
   const fetchCatalog = useServerFn(adminGetCatalog);
   const logout = useServerFn(adminLogout);
   const saveProductFn = useServerFn(saveProduct);
+  const setProductVisibilityFn = useServerFn(updateProductVisibility);
   const deleteProductFn = useServerFn(deleteProduct);
   const saveCategoryFn = useServerFn(saveCategory);
   const deleteCategoryFn = useServerFn(deleteCategory);
@@ -67,6 +70,7 @@ function AdminPage() {
   const [editing, setEditing] = useState<AdminProduct | null>(null);
   const [editingCategory, setEditingCategory] = useState<AdminCategory | null>(null);
   const [search, setSearch] = useState("");
+  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "visible" | "hidden">("all");
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["admin-catalog"] });
@@ -85,6 +89,7 @@ function AdminPage() {
           weight: p.weight ?? "",
           image: p.image ?? "",
           description: p.description ?? "",
+          is_hidden: p.is_hidden ?? false,
           sort_order: Number(p.sort_order) || 0,
         },
       }),
@@ -92,6 +97,12 @@ function AdminPage() {
       setEditing(null);
       invalidate();
     },
+  });
+
+  const visibilityMutation = useMutation({
+    mutationFn: ({ id, is_hidden }: { id: string; is_hidden: boolean }) =>
+      setProductVisibilityFn({ data: { id, is_hidden } }),
+    onSuccess: invalidate,
   });
 
   const productDelete = useMutation({
@@ -117,16 +128,17 @@ function AdminPage() {
     const term = normalizeArabicSearch(search);
     return data.categories.map((c) => ({
       category: c,
-      items: data.products.filter(
-        (p) =>
-          p.category_id === c.id &&
-          (term
-            ? normalizeArabicSearch(p.name).includes(term) ||
-              [c.name, c.short].some((label) => normalizeArabicSearch(label).includes(term))
-            : true),
-      ),
+      items: data.products.filter((p) => {
+        const matchesSearch =
+          !term ||
+          normalizeArabicSearch(p.name).includes(term) ||
+          [c.name, c.short].some((label) => normalizeArabicSearch(label).includes(term));
+        const matchesVisibility =
+          visibilityFilter === "all" || (visibilityFilter === "hidden" ? p.is_hidden : !p.is_hidden);
+        return p.category_id === c.id && matchesSearch && matchesVisibility;
+      }),
     }));
-  }, [data, search]);
+  }, [data, search, visibilityFilter]);
 
   async function handleLogout() {
     await qc.cancelQueries();
@@ -158,6 +170,19 @@ function AdminPage() {
           placeholder="ابحث عن منتج..."
           className="min-w-[200px] flex-1 rounded-2xl border border-border bg-card px-4 py-2.5 text-sm outline-none"
         />
+        <select
+          aria-label="تصفية حسب حالة الظهور"
+          value={visibilityFilter}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === "all" || value === "visible" || value === "hidden") setVisibilityFilter(value);
+          }}
+          className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm outline-none"
+        >
+          <option value="all">كل المنتجات</option>
+          <option value="visible">الظاهرة</option>
+          <option value="hidden">المخفية</option>
+        </select>
         <button
           onClick={() => setEditing(emptyProduct(data?.categories[0]?.id ?? ""))}
           disabled={!data?.categories.length}
@@ -214,7 +239,7 @@ function AdminPage() {
             </div>
 
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-right text-sm">
+              <table className="w-full min-w-[760px] text-right text-sm">
                 <thead className="text-xs text-muted-foreground">
                   <tr>
                     <th className="p-2">الصورة</th>
@@ -222,12 +247,16 @@ function AdminPage() {
                     <th className="p-2">السعر</th>
                     <th className="p-2">قبل الخصم</th>
                     <th className="p-2">الوزن</th>
+                    <th className="p-2">الظهور</th>
                     <th className="p-2"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((p) => (
-                    <tr key={p.id} className="border-t border-border">
+                    <tr
+                      key={p.id}
+                      className={p.is_hidden ? "border-t border-border bg-muted/40 text-muted-foreground" : "border-t border-border"}
+                    >
                       <td className="p-2">
                         {p.image ? (
                           <img src={p.image} alt={p.name} className="h-12 w-12 rounded-lg object-cover" />
@@ -235,10 +264,30 @@ function AdminPage() {
                           <div className="h-12 w-12 rounded-lg bg-secondary" />
                         )}
                       </td>
-                      <td className="p-2 font-bold">{p.name}</td>
+                      <td className="p-2 font-bold">
+                        {p.name}
+                        {p.is_hidden && (
+                          <span className="ms-2 inline-flex rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                            مخفي عن المتجر
+                          </span>
+                        )}
+                      </td>
                       <td className="p-2">{p.price} ج</td>
                       <td className="p-2 text-muted-foreground">{p.old_price ? `${p.old_price} ج` : "—"}</td>
                       <td className="p-2 text-muted-foreground">{p.weight || "—"}</td>
+                      <td className="p-2">
+                        <button
+                          type="button"
+                          disabled={visibilityMutation.isPending}
+                          onClick={() => visibilityMutation.mutate({ id: p.id, is_hidden: !p.is_hidden })}
+                          aria-label={p.is_hidden ? `إظهار ${p.name} في المتجر` : `إخفاء ${p.name} من المتجر`}
+                          title={p.is_hidden ? "إظهار في المتجر" : "إخفاء من المتجر"}
+                          className="inline-flex min-w-[92px] items-center justify-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground transition hover:bg-secondary disabled:opacity-50"
+                        >
+                          {p.is_hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                          {p.is_hidden ? "إظهار" : "إخفاء"}
+                        </button>
+                      </td>
                       <td className="p-2">
                         <div className="flex justify-end gap-2">
                           <button

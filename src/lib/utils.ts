@@ -15,3 +15,7 @@ export function normalizeArabicSearch(value: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+export function filterVisibleProducts<T extends { isHidden?: boolean }>(products: T[]): T[] {
+  return products.filter((product) => product.isHidden !== true);
+}

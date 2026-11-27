@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT false;

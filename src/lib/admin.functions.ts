@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { useSession } from "@tanstack/react-start/server";
 import { createHash, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 
 type AdminSession = { admin?: boolean };
 
@@ -67,6 +68,7 @@ export type AdminProduct = {
   weight: string | null;
   image: string | null;
   description: string | null;
+  is_hidden: boolean;
   sort_order: number;
 };
 
@@ -102,6 +104,7 @@ export const saveProduct = createServerFn({ method: "POST" })
       weight: data.weight?.trim() || null,
       image: data.image?.trim() || null,
       description: data.description?.trim() || null,
+      is_hidden: data.is_hidden ?? false,
       sort_order: data.sort_order ?? 0,
       updated_at: new Date().toISOString(),
     };
@@ -113,6 +116,21 @@ export const saveProduct = createServerFn({ method: "POST" })
     const { data: inserted, error } = await supabaseAdmin.from("products").insert(row).select("id").single();
     if (error) throw error;
     return { ok: true as const, id: inserted.id };
+  });
+
+export const updateProductVisibility = createServerFn({ method: "POST" })
+  .inputValidator((data) => z.object({ id: z.string().uuid(), is_hidden: z.boolean() }).parse(data))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: updated, error } = await supabaseAdmin
+      .from("products")
+      .update({ is_hidden: data.is_hidden, updated_at: new Date().toISOString() })
+      .eq("id", data.id)
+      .select("id")
+      .single();
+    if (error) throw error;
+    return { ok: true as const, id: updated.id, is_hidden: data.is_hidden };
   });
 
 export const deleteProduct = createServerFn({ method: "POST" })
